@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Market Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080B10;
+    --surface: #0E1318;
+    --surface2: #141A22;
+    --border: rgba(0,255,170,0.12);
+    --accent: #00FFAA;
+    --accent2: #00AAFF;
+    --warn: #FF6B35;
+    --text: #E8EDF2;
+    --muted: #5A6A7A;
+    --card: #0C1219;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,11,16,0.9);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .api-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+
+  .api-badge .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    height: calc(100vh - 65px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .section-label {
+    padding: 14px 18px 8px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  /* Symbol Input */
+  .symbol-section { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+
+  .symbol-section label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .symbol-input-wrap {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .symbol-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .symbol-input:focus { border-color: var(--accent); }
+
+  .btn-apply {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn-apply:hover { opacity: 0.85; transform: scale(0.97); }
+
+  /* Quick symbols */
+  .quick-symbols { padding: 10px 18px 14px; border-bottom: 1px solid var(--border); }
+  .quick-symbols p { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .q-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .q-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Timeframe */
+  .tf-section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .tf-section label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .tf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+  .tf-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 4px;
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .tf-btn.active, .tf-btn:hover {
+    background: rgba(0,255,170,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Analysis Type */
+  .analysis-section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .analysis-section label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+
+  .analysis-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .analysis-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--card);
+  }
+
+  .analysis-item:hover { border-color: var(--accent); background: rgba(0,255,170,0.04); }
+  .analysis-item.selected { border-color: var(--accent); background: rgba(0,255,170,0.08); }
+
+  .analysis-item input[type="checkbox"] { display: none; }
+
+  .check-box {
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--muted);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: all 0.15s;
+  }
+
+  .analysis-item.selected .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .check-icon { display: none; color: #000; font-size: 10px; font-weight: 900; }
+  .analysis-item.selected .check-icon { display: block; }
+
+  .analysis-info { flex: 1; }
+  .analysis-info strong { display: block; font-size: 12px; margin-bottom: 2px; }
+  .analysis-info span { font-size: 10px; color: var(--muted); line-height: 1.4; }
+
+  /* API Key */
+  .api-section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .api-section label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+
+  .api-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-input:focus { border-color: var(--accent2); }
+
+  .api-hint {
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .api-hint a { color: var(--accent2); text-decoration: none; }
+  .api-hint a:hover { text-decoration: underline; }
+
+  /* Analyze Button */
+  .analyze-wrap { padding: 16px 18px; }
+
+  .btn-analyze {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    border: none;
+    padding: 13px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-analyze:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,255,170,0.25); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    overflow: hidden;
+  }
+
+  /* Chart */
+  .chart-container {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-label {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chart-symbol-badge {
+    background: rgba(8,11,16,0.85);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  #tv-chart-container {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ANALYSIS PANEL */
+  .analysis-panel {
+    height: 320px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .analysis-panel-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    flex-shrink: 0;
+  }
+
+  .analysis-panel-header h3 {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .gemini-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(0,170,255,0.15);
+    border: 1px solid rgba(0,170,255,0.3);
+    color: var(--accent2);
+    letter-spacing: 1px;
+  }
+
+  .analysis-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+
+  .analysis-content::-webkit-scrollbar { width: 4px; }
+  .analysis-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 10px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-icon { font-size: 32px; opacity: 0.4; }
+  .empty-state p { font-size: 13px; }
+  .empty-state span { font-size: 11px; font-family: 'Space Mono', monospace; }
+
+  /* Result cards */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    animation: fadeUp 0.3s ease forwards;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card-header {
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  .result-card-icon { font-size: 14px; }
+
+  .result-card-body {
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #C5D0DC;
+    white-space: pre-wrap;
+  }
+
+  /* Sentiment indicator */
+  .sentiment-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  .sentiment-bull { background: rgba(0,255,170,0.08); border: 1px solid rgba(0,255,170,0.2); }
+  .sentiment-bear { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.2); }
+  .sentiment-neutral { background: rgba(90,106,122,0.15); border: 1px solid rgba(90,106,122,0.3); }
+
+  .sentiment-label { font-size: 11px; font-weight: 700; }
+  .sentiment-bull .sentiment-label { color: var(--accent); }
+  .sentiment-bear .sentiment-label { color: var(--warn); }
+  .sentiment-neutral .sentiment-label { color: var(--muted); }
+
+  /* Loading skeleton */
+  .skeleton-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    animation: fadeUp 0.3s ease forwards;
+  }
+
+  .skeleton-header { height: 36px; background: var(--surface2); }
+  .skeleton-body { padding: 12px 14px; }
+  .skeleton-line {
+    height: 10px;
+    background: linear-gradient(90deg, var(--surface2) 0%, var(--surface) 50%, var(--surface2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .skeleton-line:last-child { width: 70%; }
+
+  /* Error */
+  .error-box {
+    padding: 14px 16px;
+    background: rgba(255,107,53,0.08);
+    border: 1px solid rgba(255,107,53,0.25);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #FF8C5A;
+    line-height: 1.6;
+  }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .right-panel { grid-template-rows: 1fr 280px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📊</div>
+      AI <span>Market</span> Analysis
+    </div>
+    <div class="header-right">
+      <div class="api-badge">
+        <div class="dot"></div>
+        GEMINI AI · LIVE
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="section-label">⬡ Symbol & Chart</div>
+
+      <div class="symbol-section">
+        <label>ค้นหาสินทรัพย์</label>
+        <div class="symbol-input-wrap">
+          <input class="symbol-input" id="symbolInput" type="text" value="NASDAQ:AAPL" placeholder="เช่น NASDAQ:AAPL" />
+          <button class="btn-apply" onclick="applySymbol()">→ โหลด</button>
+        </div>
+      </div>
+
+      <div class="quick-symbols">
+        <p>เลือกด่วน</p>
+        <div class="quick-btns">
+          <button class="q-btn" onclick="setSymbol('NASDAQ:AAPL')">AAPL</button>
+          <button class="q-btn" onclick="setSymbol('NASDAQ:NVDA')">NVDA</button>
+          <button class="q-btn" onclick="setSymbol('NASDAQ:TSLA')">TSLA</button>
+          <button class="q-btn" onclick="setSymbol('NASDAQ:MSFT')">MSFT</button>
+          <button class="q-btn" onclick="setSymbol('NASDAQ:GOOGL')">GOOGL</button>
+          <button class="q-btn" onclick="setSymbol('NASDAQ:META')">META</button>
+          <button class="q-btn" onclick="setSymbol('BINANCE:BTCUSDT')">BTC</button>
+          <button class="q-btn" onclick="setSymbol('BINANCE:ETHUSDT')">ETH</button>
+          <button class="q-btn" onclick="setSymbol('FX:EURUSD')">EUR/USD</button>
+          <button class="q-btn" onclick="setSymbol('TVC:GOLD')">GOLD</button>
+          <button class="q-btn" onclick="setSymbol('FX:USDJPY')">USD/JPY</button>
+          <button class="q-btn" onclick="setSymbol('SET:AOT')">AOT</button>
+        </div>
+      </div>
+
+      <div class="tf-section">
+        <label>Timeframe</label>
+        <div class="tf-grid">
+          <button class="tf-btn" onclick="setTf('1')">1m</button>
+          <button class="tf-btn" onclick="setTf('5')">5m</button>
+          <button class="tf-btn" onclick="setTf('15')">15m</button>
+          <button class="tf-btn" onclick="setTf('60')">1H</button>
+          <button class="tf-btn" onclick="setTf('240')">4H</button>
+          <button class="tf-btn active" id="tf-D" onclick="setTf('D')">1D</button>
+          <button class="tf-btn" onclick="setTf('W')">1W</button>
+          <button class="tf-btn" onclick="setTf('M')">1M</button>
+        </div>
+      </div>
+
+      <div class="section-label">⬡ การวิเคราะห์ AI</div>
+
+      <div class="analysis-section">
+        <label>เลือกประเภทการวิเคราะห์</label>
+        <div class="analysis-list" id="analysisList">
+          <!-- จะสร้างจาก JS -->
+        </div>
+      </div>
+
+      <div class="section-label">⬡ Gemini API Key</div>
+
+      <div class="api-section">
+        <label>API Key (ฟรีจาก Google)</label>
+        <input class="api-input" id="apiKeyInput" type="password" placeholder="AIza..." />
+        <p class="api-hint">
+          รับ API Key ฟรีได้ที่ <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio →</a><br>
+          ไม่มีค่าใช้จ่าย · ใช้ gemini-1.5-flash
+        </p>
+      </div>
+
+      <div class="analyze-wrap">
+        <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
+          <span id="analyzeBtnIcon">✦</span>
+          <span id="analyzeBtnText">วิเคราะห์ด้วย AI</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <!-- Chart -->
+      <div class="chart-container">
+        <div class="chart-label">
+          <div class="chart-symbol-badge" id="chartSymbolBadge">NASDAQ:AAPL</div>
+        </div>
+        <div id="tv-chart-container">
+          <!-- TradingView Widget -->
+          <div class="tradingview-widget-container" style="height:100%;width:100%">
+            <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async id="tvScript">
+            {
+              "allow_symbol_change": true,
+              "calendar": false,
+              "details": false,
+              "hide_side_toolbar": false,
+              "hide_top_toolbar": false,
+              "hide_legend": false,
+              "hide_volume": false,
+              "hotlist": false,
+              "interval": "D",
+              "locale": "th_TH",
+              "save_image": true,
+              "style": "1",
+              "symbol": "NASDAQ:AAPL",
+              "theme": "dark",
+              "timezone": "Asia/Bangkok",
+              "backgroundColor": "#080B10",
+              "gridColor": "rgba(0,255,170,0.04)",
+              "watchlist": [],
+              "withdateranges": true,
+              "compareSymbols": [],
+              "studies": [],
+              "autosize": true
+            }
+            </script>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis Panel -->
+      <div class="analysis-panel">
+        <div class="analysis-panel-header">
+          <h3>
+            ผลการวิเคราะห์
+            <span class="gemini-badge">GEMINI AI</span>
+          </h3>
+          <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)" id="analysisTimestamp"></div>
+        </div>
+        <div class="analysis-content" id="analysisContent">
+          <div class="empty-state">
+            <div class="empty-icon">◈</div>
+            <p>เลือกประเภทการวิเคราะห์และกด <strong>วิเคราะห์ด้วย AI</strong></p>
+            <span>ระบบจะส่งข้อมูลสัญลักษณ์ไปให้ Gemini วิเคราะห์</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ============ STATE ============
+let currentSymbol = 'NASDAQ:AAPL';
+let currentTf = 'D';
+let widget = null;
+
+const ANALYSIS_TYPES = [
+  {
+    id: 'technical',
+    icon: '📈',
+    label: 'Technical Analysis',
+    desc: 'แนวรับ/แนวต้าน, เทรนด์, สัญญาณ RSI/MACD',
+    prompt: (sym, tf) => `คุณเป็นนักวิเคราะห์ Technical Analysis ระดับมืออาชีพ วิเคราะห์ ${sym} บน timeframe ${tf} อย่างละเอียด ครอบคลุม: แนวโน้มหลัก, แนวรับแนวต้านสำคัญ, สัญญาณ indicator (RSI, MACD, Moving Averages), pattern chart ที่น่าสังเกต, และสรุปสัญญาณ Bullish/Bearish พร้อม target price และ stop loss ที่แนะนำ ตอบเป็นภาษาไทย`
+  },
+  {
+    id: 'sentiment',
+    icon: '🌡️',
+    label: 'Market Sentiment',
+    desc: 'อารมณ์ตลาด, Fear & Greed, ความเชื่อมั่น',
+    prompt: (sym, tf) => `วิเคราะห์ Market Sentiment ของ ${sym} ในปัจจุบัน ครอบคลุม: ความรู้สึกของนักลงทุนรายย่อยและสถาบัน, ระดับ Fear & Greed โดยประมาณ, volume analysis, สัญญาณ overbought/oversold, และแนวโน้มของ sentiment ในระยะสั้น กลาง ยาว ตอบเป็นภาษาไทย`
+  },
+  {
+    id: 'fundamental',
+    icon: '🏛️',
+    label: 'Fundamental Analysis',
+    desc: 'ปัจจัยพื้นฐาน, มูลค่า, การเงิน',
+    prompt: (sym, tf) => `วิเคราะห์ปัจจัยพื้นฐาน (Fundamental) ของ ${sym} ครอบคลุม: ภาพรวมธุรกิจ, ตัวชี้วัดทางการเงินสำคัญ (P/E, EPS, Revenue Growth), ความได้เปรียบในการแข่งขัน (Moat), ความเสี่ยงหลัก, และมูลค่าที่เหมาะสม (Fair Value) โดยประมาณ ตอบเป็นภาษาไทย`
+  },
+  {
+    id: 'news',
+    icon: '📰',
+    label: 'News & Catalysts',
+    desc: 'ข่าวล่าสุด, ตัวเร่ง, ปัจจัยภายนอก',
+    prompt: (sym, tf) => `วิเคราะห์ปัจจัยภายนอกและ Catalysts สำหรับ ${sym} ครอบคลุม: แนวโน้มอุตสาหกรรม, ปัจจัยมาโครเศรษฐกิจที่กระทบ, ข่าวหรือเหตุการณ์สำคัญที่น่าจับตา, การแข่งขัน, และ upcoming catalysts ที่อาจเป็น catalyst บวก/ลบ ตอบเป็นภาษาไทย`
+  },
+  {
+    id: 'risk',
+    icon: '⚠️',
+    label: 'Risk Assessment',
+    desc: 'ความเสี่ยง, สถานการณ์เลวร้าย, การป้องกัน',
+    prompt: (sym, tf) => `ประเมินความเสี่ยงของการลงทุนใน ${sym} อย่างครบถ้วน ครอบคลุม: ความเสี่ยงตลาด, ความเสี่ยงเฉพาะบริษัท/สินทรัพย์, ระดับ Volatility, สถานการณ์เลวร้าย (Bear Case), สถานการณ์ดีที่สุด (Bull Case), และกลยุทธ์การบริหารความเสี่ยง ตอบเป็นภาษาไทย`
+  },
+  {
+    id: 'strategy',
+    icon: '♟️',
+    label: 'Trading Strategy',
+    desc: 'กลยุทธ์เข้า-ออก, Position Sizing, แผน',
+    prompt: (sym, tf) => `แนะนำ Trading Strategy สำหรับ ${sym} บน timeframe ${tf} ครอบคลุม: จังหวะเข้า (Entry Points) ที่แนะนำ, จุด Stop Loss, Target Price แบบ multi-level, Position Sizing ที่เหมาะสม, กลยุทธ์สำหรับทั้ง Bull และ Bear scenario, และข้อควรระวัง ตอบเป็นภาษาไทย`
+  }
+];
+
+let selectedAnalyses = new Set(['technical']);
+
+// ============ INIT ============
+function init() {
+  renderAnalysisList();
+}
+
+function renderAnalysisList() {
+  const container = document.getElementById('analysisList');
+  container.innerHTML = ANALYSIS_TYPES.map(type => `
+    <div class="analysis-item ${selectedAnalyses.has(type.id) ? 'selected' : ''}" 
+         onclick="toggleAnalysis('${type.id}')" id="ai-${type.id}">
+      <div class="check-box">
+        <span class="check-icon">✓</span>
+      </div>
+      <div class="analysis-info">
+        <strong>${type.icon} ${type.label}</strong>
+        <span>${type.desc}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleAnalysis(id) {
+  if (selectedAnalyses.has(id)) {
+    if (selectedAnalyses.size > 1) selectedAnalyses.delete(id);
+  } else {
+    selectedAnalyses.add(id);
+  }
+  renderAnalysisList();
+}
+
+// ============ SYMBOL / TF ============
+function setSymbol(sym) {
+  document.getElementById('symbolInput').value = sym;
+  applySymbol();
+}
+
+function applySymbol() {
+  const val = document.getElementById('symbolInput').value.trim().toUpperCase();
+  if (!val) return;
+  currentSymbol = val;
+  document.getElementById('chartSymbolBadge').textContent = currentSymbol;
+  reloadWidget();
+}
+
+function setTf(tf) {
+  currentTf = tf;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  reloadWidget();
+}
+
+function reloadWidget() {
+  const container = document.getElementById('tv-chart-container');
+  container.innerHTML = `
+    <div class="tradingview-widget-container" style="height:100%;width:100%">
+      <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+      {
+        "allow_symbol_change": true,
+        "calendar": false,
+        "details": false,
+        "hide_side_toolbar": false,
+        "hide_top_toolbar": false,
+        "hide_legend": false,
+        "hide_volume": false,
+        "hotlist": false,
+        "interval": "${currentTf}",
+        "locale": "th_TH",
+        "save_image": true,
+        "style": "1",
+        "symbol": "${currentSymbol}",
+        "theme": "dark",
+        "timezone": "Asia/Bangkok",
+        "backgroundColor": "#080B10",
+        "gridColor": "rgba(0,255,170,0.04)",
+        "watchlist": [],
+        "withdateranges": true,
+        "compareSymbols": [],
+        "studies": [],
+        "autosize": true
+      }
+      <\/script>
+    </div>`;
+}
+
+// ============ ANALYSIS ============
+async function runAnalysis() {
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) {
+    alert('กรุณาใส่ Gemini API Key ก่อน\nรับฟรีได้ที่ https://aistudio.google.com/app/apikey');
+    return;
+  }
+
+  if (selectedAnalyses.size === 0) {
+    alert('กรุณาเลือกประเภทการวิเคราะห์อย่างน้อย 1 ประเภท');
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  const btnIcon = document.getElementById('analyzeBtnIcon');
+  const btnText = document.getElementById('analyzeBtnText');
+  btn.disabled = true;
+  btnIcon.innerHTML = '<span class="spin">◌</span>';
+  btnText.textContent = 'กำลังวิเคราะห์...';
+
+  const content = document.getElementById('analysisContent');
+  const selected = ANALYSIS_TYPES.filter(t => selectedAnalyses.has(t.id));
+
+  // Show skeletons
+  content.innerHTML = selected.map(() => `
+    <div class="skeleton-card">
+      <div class="skeleton-header"></div>
+      <div class="skeleton-body">
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line" style="width:80%"></div>
+        <div class="skeleton-line"></div>
+      </div>
+    </div>
+  `).join('');
+
+  // Wrap in grid
+  content.innerHTML = `<div class="result-grid">${content.innerHTML}</div>`;
+
+  const results = [];
+  for (let i = 0; i < selected.length; i++) {
+    const type = selected[i];
+    try {
+      const result = await callGemini(apiKey, type.prompt(currentSymbol, currentTf));
+      results.push({ type, result, ok: true });
+    } catch (err) {
+      results.push({ type, result: err.message, ok: false });
+    }
+  }
+
+  // Render results
+  const grid = document.createElement('div');
+  grid.className = 'result-grid';
+
+  results.forEach(({ type, result, ok }, idx) => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.style.animationDelay = `${idx * 80}ms`;
+
+    const sentiment = detectSentiment(result);
+    const sentimentHTML = ok ? `
+      <div class="sentiment-row sentiment-${sentiment.cls}">
+        <span>${sentiment.emoji}</span>
+        <span class="sentiment-label">${sentiment.label}</span>
+      </div>
+    ` : '';
+
+    card.innerHTML = `
+      <div class="result-card-header">
+        <span class="result-card-icon">${type.icon}</span>
+        ${type.label}
+        <span style="margin-left:auto;font-family:'Space Mono',monospace;font-size:9px;color:var(--muted)">${currentSymbol} · ${currentTf}</span>
+      </div>
+      <div class="result-card-body">
+        ${ok ? sentimentHTML + '<div>' + formatAnalysis(result) + '</div>' : `<div class="error-box">❌ ${result}</div>`}
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  content.innerHTML = '';
+  content.appendChild(grid);
+
+  const ts = new Date().toLocaleTimeString('th-TH');
+  document.getElementById('analysisTimestamp').textContent = `อัปเดต ${ts}`;
+
+  btn.disabled = false;
+  btnIcon.textContent = '✦';
+  btnText.textContent = 'วิเคราะห์อีกครั้ง';
+}
+
+async function callGemini(apiKey, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1500 }
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('ไม่ได้รับคำตอบจาก Gemini');
+  return text;
+}
+
+function detectSentiment(text) {
+  const lower = text.toLowerCase();
+  const bullWords = ['bullish', 'บวก', 'ขาขึ้น', 'โอกาสซื้อ', 'แนะนำซื้อ', 'strong buy', 'uptrend'];
+  const bearWords = ['bearish', 'ลบ', 'ขาลง', 'ระวัง', 'แนะนำขาย', 'downtrend', 'sell'];
+  const bullCount = bullWords.filter(w => lower.includes(w)).length;
+  const bearCount = bearWords.filter(w => lower.includes(w)).length;
+  if (bullCount > bearCount) return { cls: 'bull', emoji: '📈', label: 'แนวโน้มบวก (Bullish)' };
+  if (bearCount > bullCount) return { cls: 'bear', emoji: '📉', label: 'แนวโน้มลบ (Bearish)' };
+  return { cls: 'neutral', emoji: '↔', label: 'เป็นกลาง (Neutral)' };
+}
+
+function formatAnalysis(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--accent)">$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3}\s(.+)/gm, '<div style="font-weight:700;color:var(--text);margin:10px 0 4px;font-size:13px">$1</div>')
+    .replace(/\n/g, '<br>');
+}
+
+init();
+</script>
+</body>
+</html>
